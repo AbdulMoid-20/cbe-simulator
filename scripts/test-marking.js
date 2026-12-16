@@ -1,0 +1,13 @@
+const assert = require('assert'); const { markItem, parseAmount } = require('../server/services/marking');
+assert.equal(parseAmount('Rs. 90,000'), 90000); assert.equal(parseAmount('(1,500)'), -1500); assert.equal(parseAmount('abc'), null);
+const num = { type: 'numerical', marks: 2, answerKey: { value: 90000, tolerance: 0, decimals: 0 } };
+assert.equal(markItem(num, '90,000').outcome, 'correct'); assert.equal(markItem(num, '89000').outcome, 'incorrect'); assert.equal(markItem(num, '').outcome, 'unanswered');
+const mcq = { type: 'mcq_single', marks: 2, answerKey: { correct: 'B' } };
+assert.equal(markItem(mcq, 'A', { enabled: true, fraction: 0.25 }).awarded, -0.5);
+const je = { type: 'journal_entry', marks: 10, answerKey: { lines: [{ account: 'X', side: 'Dr', amount: 100 }, { account: 'Y', side: 'Cr', amount: 100 }], marksPerLine: 5 } };
+assert.equal(markItem(je, [{ account: 'Y', side: 'Cr', amount: '100' }, { account: 'X', side: 'Dr', amount: 100 }]).awarded, 10);
+assert.equal(markItem(je, [{ account: 'X', side: 'Cr', amount: 100 }, { account: 'Y', side: 'Cr', amount: 100 }]).outcome, 'partial');
+const mm = { type: 'mcq_multi', marks: 4, answerKey: { correct: ['A', 'C'], scoring: 'proportional' } };
+assert.equal(markItem(mm, ['A', 'D']).awarded, 0); assert.equal(markItem(mm, ['A']).awarded, 2);
+assert.equal(markItem({ type: 'descriptive', marks: 5, answerKey: {} }, 'text').outcome, 'pending');
+console.log('marking tests passed');
